@@ -1,0 +1,2636 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IJSU Campus Globe — كلية التقنيات الصحية والطبية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #050a18;
+      --bg-mid: #0c1936;
+      --gold: #d8b25c;
+      --gold-bright: #f2d488;
+      --gold-dim: rgba(216, 178, 92, 0.35);
+      --panel-bg: rgba(6, 13, 30, 0.62);
+      --text-main: #f4f1e8;
+      --text-muted: rgba(226, 232, 240, 0.74);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 54% 46%, rgba(216, 178, 92, 0.14) 0%, rgba(216, 178, 92, 0.04) 24%, transparent 52%),
+        radial-gradient(ellipse at 54% 48%, #162b58 0%, #0b1736 42%, #050b1c 78%, #02050e 100%);
+      color: var(--text-main);
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #scene-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #scene-container:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Info & Controls Panel (Left side, matching original IJSU campus globe layout) */
+    .hud-panel {
+      position: fixed;
+      top: 24px;
+      left: 24px;
+      width: min(350px, calc(100vw - 32px));
+      padding: 22px 22px 18px;
+      border-radius: 18px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(216, 178, 92, 0.25);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      z-index: 20;
+      direction: rtl;
+      text-align: right;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .hud-panel.collapsed {
+      transform: translateX(calc(-100% - 32px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .title-ar {
+      font-family: 'Amiri', Georgia, serif;
+      font-size: clamp(1.35rem, 2.4vw, 1.72rem);
+      font-weight: 700;
+      line-height: 1.3;
+      color: #ffffff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .college-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(216, 178, 92, 0.14);
+      border: 1px solid rgba(216, 178, 92, 0.38);
+      color: var(--gold-bright);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .title-en {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--gold);
+      letter-spacing: 0.02em;
+      direction: ltr;
+      text-align: right;
+      margin-top: 8px;
+    }
+
+    .hint-text {
+      margin-top: 12px;
+      font-size: 0.83rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .hint-en {
+      display: block;
+      margin-top: 3px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      color: rgba(203, 213, 225, 0.56);
+      direction: ltr;
+      text-align: right;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--gold-dim);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-family: 'Cairo', 'Inter', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #e7c572 0%, #c89b3c 100%);
+      color: #0b1326;
+      border-color: #f3d991;
+      box-shadow: 0 6px 18px rgba(216, 178, 92, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #f2d488 0%, #d5a948 100%);
+      box-shadow: 0 8px 22px rgba(216, 178, 92, 0.4);
+    }
+
+    .btn-outline {
+      background: rgba(12, 25, 54, 0.72);
+      color: var(--gold-bright);
+      border-color: rgba(216, 178, 92, 0.52);
+    }
+
+    .btn-outline:hover {
+      background: rgba(216, 178, 92, 0.16);
+      border-color: var(--gold-bright);
+    }
+
+    .btn-outline.active {
+      background: rgba(216, 178, 92, 0.24);
+      border-color: var(--gold-bright);
+      color: #fff;
+    }
+
+    .btn-full {
+      grid-column: 1 / -1;
+    }
+
+    .btn-music {
+      background: linear-gradient(135deg, rgba(168, 42, 54, 0.78) 0%, rgba(112, 24, 34, 0.85) 100%);
+      color: #fff6e0;
+      border-color: rgba(242, 212, 136, 0.6);
+    }
+
+    .btn-music:hover {
+      background: linear-gradient(135deg, rgba(196, 52, 66, 0.88) 0%, rgba(134, 30, 42, 0.92) 100%);
+      border-color: var(--gold-bright);
+    }
+
+    .btn-music.playing {
+      background: linear-gradient(135deg, #216b46 0%, #144d31 100%);
+      border-color: #8ee5b2;
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.32);
+    }
+
+    .btn-power {
+      background: linear-gradient(135deg, rgba(168, 42, 54, 0.84) 0%, rgba(112, 24, 34, 0.9) 100%);
+      color: #fff6e0;
+      border-color: rgba(242, 212, 136, 0.6);
+    }
+
+    .btn-power:hover {
+      background: linear-gradient(135deg, rgba(196, 52, 66, 0.92) 0%, rgba(134, 30, 42, 0.95) 100%);
+      border-color: var(--gold-bright);
+    }
+
+    .btn-power.is-off {
+      background: linear-gradient(135deg, #216b46 0%, #144d31 100%);
+      color: #ecfdf5;
+      border-color: rgba(110, 231, 183, 0.65);
+      box-shadow: 0 6px 18px rgba(33, 107, 70, 0.32);
+    }
+
+    .btn-power.is-off:hover {
+      background: linear-gradient(135deg, #288054 0%, #185e3c 100%);
+      border-color: #8ee5b2;
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.76rem;
+      color: rgba(226, 232, 240, 0.68);
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    .footnote {
+      margin-top: 10px;
+      font-size: 0.71rem;
+      color: rgba(148, 163, 184, 0.75);
+      line-height: 1.45;
+    }
+
+    .toggle-hud-btn {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 25;
+      border: 1px solid rgba(216, 178, 92, 0.45);
+      background: rgba(8, 16, 34, 0.8);
+      color: var(--gold-bright);
+      backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .toggle-hud-btn.visible {
+      display: inline-flex;
+    }
+
+    .icon-close-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(226, 232, 240, 0.8);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .icon-close-btn:hover {
+      background: rgba(216, 178, 92, 0.2);
+      color: #fff;
+    }
+
+    /* Bottom quick-camera bar for easy mobile/desktop switching */
+    .quick-bar {
+      position: fixed;
+      bottom: 16px;
+      right: 18px;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(8, 16, 34, 0.72);
+      border: 1px solid rgba(216, 178, 92, 0.26);
+      backdrop-filter: blur(10px);
+      font-size: 0.75rem;
+      color: rgba(226, 232, 240, 0.8);
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: 'Inter', monospace;
+      font-size: 0.7rem;
+      color: var(--gold-bright);
+    }
+
+    /* Fallback error banner */
+    #webgl-error {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 10, 24, 0.94);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #webgl-error .err-box {
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 16px;
+      background: rgba(14, 26, 54, 0.95);
+      border: 1px solid rgba(216, 178, 92, 0.4);
+    }
+
+    @media (max-width: 680px) {
+      .hud-panel {
+        top: auto;
+        bottom: 14px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        padding: 14px 16px 12px;
+      }
+
+      .hud-panel.collapsed {
+        transform: translateY(calc(100% + 24px));
+      }
+
+      .title-ar {
+        font-size: 1.2rem;
+      }
+
+      .hint-en, .quick-bar {
+        display: none;
+      }
+
+      .btn {
+        padding: 8px 10px;
+        font-size: 0.79rem;
+      }
+
+      .toggle-hud-btn {
+        top: 12px;
+        left: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene-container" aria-label="كرة ثلاثية الأبعاد بداخلها مجسم مصغر لبناية كلية التقنيات الصحية والطبية وكادرها التدريسي في جامعة الإمام جعفر الصادق (ع)"></div>
+
+  <button id="show-hud-btn" class="toggle-hud-btn" type="button" aria-label="إظهار لوحة التحكم">
+    <span>☰</span>
+    <span>التحكم والمعلومات</span>
+  </button>
+
+  <aside id="hud-panel" class="hud-panel" role="region" aria-label="لوحة معلومات المجسم">
+    <div class="panel-header">
+      <div>
+        <h1 class="title-ar">جامعة الإمام جعفر الصادق (ع)</h1>
+        <div class="college-badge">كلية التقنيات الصحية والطبية</div>
+        <div class="title-en">Imam Ja'afar Al-Sadiq University</div>
+      </div>
+      <button id="hide-hud-btn" class="icon-close-btn" type="button" title="إخفاء اللوحة" aria-label="إخفاء اللوحة">✕</button>
+    </div>
+
+    <p class="hint-text">
+      اسحب للتدوير أو قرّب للدخول واستكشاف تفاصيل الكلية، واسحب بسرعة لإثارة الثلج واللماعي الذهبي.
+      <span class="hint-en">Drag to turn it. Drag quickly side to side to stir up the gold dust.</span>
+    </p>
+
+    <div class="btn-grid">
+      <button id="shake-btn" class="btn btn-primary btn-full" type="button">
+        <span>✨</span>
+        <span>هزّ الكرة أو الموبايل</span>
+      </button>
+      <button id="power-btn" class="btn btn-power is-off btn-full" type="button" aria-pressed="false">
+        <span id="power-icon" style="display:inline-flex;align-items:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></span>
+        <span id="power-label">تشغيل</span>
+      </button>
+    </div>
+
+    <p class="footnote">
+      مجسم شخصي مصغر، وليس صفحة رسمية للجامعة. · A personal miniature, not an official university page.
+    </p>
+  </aside>
+
+  <div class="quick-bar" aria-hidden="true">
+    <span>التدوير: <span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">↑</span> <span class="kbd">↓</span></span>
+    <span>•</span>
+    <span>التقريب: <span class="kbd">+</span> / <span class="kbd">-</span></span>
+    <span>•</span>
+    <span>هزّ الكرة: <span class="kbd">S</span></span>
+    <span>•</span>
+    <span>تشغيل/إطفاء: <span class="kbd">P</span></span>
+  </div>
+
+  <div id="webgl-error">
+    <div class="err-box">
+      <h2 style="font-family:'Amiri',serif; color:#f2d488; margin-bottom:8px;">تعذر تشغيل العرض ثلاثي الأبعاد</h2>
+      <p style="font-size:0.9rem; color:#cbd5e1; line-height:1.6;">
+        يرجى تحديث الصفحة أو استخدام متصفح يدعم WebGL لعرض المجسم ثلاثي الأبعاد.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      if (typeof THREE === 'undefined') {
+        document.getElementById('webgl-error').style.display = 'flex';
+        return;
+      }
+
+      const container = document.getElementById('scene-container');
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      } catch (e) {
+        document.getElementById('webgl-error').style.display = 'flex';
+        return;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.94;
+      container.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+
+      // Camera
+      const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
+
+      const ambientLight = new THREE.AmbientLight(0xfff4e0, 0.36);
+      scene.add(ambientLight);
+
+      const hemiLight = new THREE.HemisphereLight(0xcfe4ff, 0x6e5b44, 0.32);
+      hemiLight.position.set(0, 14, 0);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff2d6, 1.18);
+      sunLight.position.set(8, 13, 10);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 32;
+      const d = 6.5;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0008;
+      scene.add(sunLight);
+
+      const rimLight = new THREE.DirectionalLight(0x7aa7ff, 0.42);
+      rimLight.position.set(-9, 6, -8);
+      scene.add(rimLight);
+
+      // Warm sign uplight (illuminates Arabic college sign prominently, especially in evening mode)
+      const signLight = new THREE.PointLight(0xffdf99, 0.45, 9);
+      signLight.position.set(0, 2.25, 0.85);
+      scene.add(signLight);
+
+      const brassLight = new THREE.PointLight(0xffe1a0, 0.85, 16);
+      brassLight.position.set(4.5, -1.8, 7.5);
+      scene.add(brassLight);
+
+      // Master Globe Group (for shake physics)
+      const globeMaster = new THREE.Group();
+      scene.add(globeMaster);
+
+      // Subtle floating background stars outside the globe
+      function createStarfield() {
+        const starCount = 260;
+        const pos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          const r = 18 + Math.random() * 28;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          pos[i * 3 + 1] = r * Math.cos(phi);
+          pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        }
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const mat = new THREE.PointsMaterial({
+          color: 0xe6d3a7,
+          size: 0.12,
+          transparent: true,
+          opacity: 0.55
+        });
+        return new THREE.Points(geom, mat);
+      }
+      const stars = createStarfield();
+      scene.add(stars);
+
+      // ============================================================
+      // 1. LUXURY ORNATE BRASS & ROYAL BRONZE SNOW GLOBE PEDESTAL
+      // ============================================================
+      const GLOBE_RADIUS = 4.6;
+      const GROUND_Y = -1.15;
+
+      function createBrushedBrassTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 512, 0);
+        grad.addColorStop(0, '#8f6922');
+        grad.addColorStop(0.22, '#c89e47');
+        grad.addColorStop(0.5, '#e8c772');
+        grad.addColorStop(0.78, '#b58934');
+        grad.addColorStop(1, '#8f6922');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Fine horizontal brushed-metal lathe lines
+        for (let y = 0; y < 512; y += 2) {
+          const alpha = 0.04 + Math.random() * 0.07;
+          ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,244,200,${alpha})` : `rgba(45,28,4,${alpha})`;
+          ctx.fillRect(0, y, 512, 1);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 1);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createBrassPlaqueTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 280;
+        const ctx = c.getContext('2d');
+
+        // Rich metallic gold-brass gradient
+        const grad = ctx.createLinearGradient(0, 0, 1024, 280);
+        grad.addColorStop(0, '#a87d28');
+        grad.addColorStop(0.28, '#e8c973');
+        grad.addColorStop(0.5, '#f9e39e');
+        grad.addColorStop(0.75, '#cfa246');
+        grad.addColorStop(1, '#966b1d');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1024, 280);
+
+        // Subtle brushed sheen
+        for (let y = 0; y < 280; y += 3) {
+          ctx.fillStyle = 'rgba(255,250,225,0.06)';
+          ctx.fillRect(0, y, 1024, 1);
+        }
+
+        // Ornate double engraved border
+        ctx.strokeStyle = '#3b2405';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(14, 14, 996, 252);
+        ctx.strokeStyle = '#5c3c0e';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(28, 28, 968, 224);
+
+        // Four corner ornamental brass rivets
+        [[46, 46], [978, 46], [46, 234], [978, 234]].forEach(([rx, ry]) => {
+          ctx.beginPath();
+          ctx.arc(rx, ry, 8, 0, Math.PI * 2);
+          ctx.fillStyle = '#472c07';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(rx - 2, ry - 2, 3, 0, Math.PI * 2);
+          ctx.fillStyle = '#fae7a8';
+          ctx.fill();
+        });
+
+        ctx.direction = 'rtl';
+        ctx.fillStyle = '#1f1202';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 64px "Amiri", "Cairo", serif';
+        ctx.fillText('كلية التقنيات الصحية والطبية', 512, 104);
+
+        // Thin engraved divider line
+        ctx.strokeStyle = 'rgba(59, 36, 5, 0.45)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(270, 148);
+        ctx.lineTo(754, 148);
+        ctx.stroke();
+
+        ctx.font = '700 42px "Amiri", "Cairo", serif';
+        ctx.fillText('جامعة الإمام جعفر الصادق ع', 512, 198);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 16;
+        return tex;
+      }
+
+      const pedestalGroup = new THREE.Group();
+      globeMaster.add(pedestalGroup);
+
+      const brushedBrassTex = createBrushedBrassTexture();
+
+      // Luxurious polished dark antique bronze-brass body
+      const antiqueBrassMat = new THREE.MeshStandardMaterial({
+        map: brushedBrassTex,
+        color: 0xb88b3a,
+        roughness: 0.28,
+        metalness: 0.78
+      });
+
+      // Gleaming high-polish 24k gold trim material
+      const royalGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xf2cf74,
+        roughness: 0.18,
+        metalness: 0.92
+      });
+
+      // Deep espresso-ebony lacquer inlay band for royal contrast
+      const ebonyInlayMat = new THREE.MeshStandardMaterial({
+        color: 0x1a120b,
+        roughness: 0.22,
+        metalness: 0.35
+      });
+
+      // Sculpted classical ogee-curved luxury brass pedestal profile via LatheGeometry
+      const lathePoints = [
+        new THREE.Vector2(3.78, -1.96),
+        new THREE.Vector2(3.96, -2.02),
+        new THREE.Vector2(3.86, -2.18),
+        new THREE.Vector2(4.06, -2.36),
+        new THREE.Vector2(4.14, -2.52),
+        new THREE.Vector2(4.24, -2.85),
+        new THREE.Vector2(4.42, -3.32),
+        new THREE.Vector2(4.62, -3.48),
+        new THREE.Vector2(4.78, -3.60),
+        new THREE.Vector2(4.84, -3.76),
+        new THREE.Vector2(4.92, -3.86),
+        new THREE.Vector2(4.92, -3.96),
+        new THREE.Vector2(0.01, -3.96)
+      ];
+      const sculptedBase = new THREE.Mesh(new THREE.LatheGeometry(lathePoints.slice().reverse(), 80), antiqueBrassMat);
+      sculptedBase.receiveShadow = true;
+      sculptedBase.castShadow = true;
+      pedestalGroup.add(sculptedBase);
+
+      // Recessed dark ebony luxury inlay band right below the crystal globe collar
+      const ebonyBand = new THREE.Mesh(new THREE.CylinderGeometry(3.94, 4.08, 0.24, 72), ebonyInlayMat);
+      ebonyBand.position.y = -2.24;
+      pedestalGroup.add(ebonyBand);
+
+      // Gleaming royal gold molding rings
+      [
+        [3.88, 0.085, -1.98],
+        [4.04, 0.055, -2.38],
+        [4.60, 0.065, -3.48],
+        [4.88, 0.06, -3.86]
+      ].forEach(([r, tube, py]) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 16, 80), royalGoldMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = py;
+        pedestalGroup.add(ring);
+      });
+
+      // Decorative gold filigree pearls encircling the upper brass collar
+      const beadCount = 44;
+      const beadGeo = new THREE.SphereGeometry(0.052, 10, 10);
+      for (let b = 0; b < beadCount; b++) {
+        const ang = (b / beadCount) * Math.PI * 2;
+        const bead = new THREE.Mesh(beadGeo, royalGoldMat);
+        bead.position.set(Math.cos(ang) * 4.02, -2.24, Math.sin(ang) * 4.02);
+        pedestalGroup.add(bead);
+      }
+
+      // Vertical fluted gold ribs along the lower stepped plinth rim
+      const fluteCount = 36;
+      const fluteGeo = new THREE.CylinderGeometry(0.032, 0.036, 0.26, 8);
+      for (let f = 0; f < fluteCount; f++) {
+        const ang = (f / fluteCount) * Math.PI * 2;
+        const flute = new THREE.Mesh(fluteGeo, royalGoldMat);
+        flute.position.set(Math.cos(ang) * 4.76, -3.66, Math.sin(ang) * 4.76);
+        pedestalGroup.add(flute);
+      }
+
+      // Elevated gold-beveled front brass nameplate
+      const plaqueFrameGeo = new THREE.CylinderGeometry(4.36, 4.50, 0.78, 36, 1, true, -0.49, 0.98);
+      const plaqueFrame = new THREE.Mesh(plaqueFrameGeo, royalGoldMat);
+      plaqueFrame.position.y = -2.96;
+      pedestalGroup.add(plaqueFrame);
+
+      const plaqueGeo = new THREE.CylinderGeometry(4.38, 4.52, 0.68, 36, 1, true, -0.46, 0.92);
+      const plaqueMat = new THREE.MeshStandardMaterial({
+        map: createBrassPlaqueTexture(),
+        roughness: 0.22,
+        metalness: 0.72
+      });
+      const plaque = new THREE.Mesh(plaqueGeo, plaqueMat);
+      plaque.position.y = -2.96;
+      pedestalGroup.add(plaque);
+
+      // Soft warm specular reflection disc beneath the luxury pedestal
+      function createBaseGlowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(256, 256, 30, 256, 256, 250);
+        g.addColorStop(0, 'rgba(224, 184, 96, 0.28)');
+        g.addColorStop(0.5, 'rgba(180, 138, 60, 0.1)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 512);
+        return new THREE.CanvasTexture(c);
+      }
+      const baseGlow = new THREE.Mesh(
+        new THREE.PlaneGeometry(14.5, 14.5),
+        new THREE.MeshBasicMaterial({
+          map: createBaseGlowTexture(),
+          transparent: true,
+          depthWrite: false
+        })
+      );
+      baseGlow.rotation.x = -Math.PI / 2;
+      baseGlow.position.y = -4.02;
+      pedestalGroup.add(baseGlow);
+
+      // ============================================================
+      // 2. CAMPUS GROUND COURTYARD INSIDE THE GLOBE
+      // ============================================================
+      const campusGroup = new THREE.Group();
+      campusGroup.position.y = GROUND_Y;
+      globeMaster.add(campusGroup);
+
+      function createCourtyardTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 1024;
+        const ctx = c.getContext('2d');
+
+        // Base warm sunlit university concrete plaza
+        ctx.fillStyle = '#d2c7b4';
+        ctx.fillRect(0, 0, 1024, 1024);
+
+        // Subtle paving tiles across the central campus plaza
+        ctx.strokeStyle = 'rgba(120, 108, 90, 0.22)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i <= 1024; i += 48) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i, 1024);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, i);
+          ctx.lineTo(1024, i);
+          ctx.stroke();
+        }
+
+        // --- GREEN CAMPUS GARDENS (left wing & right shade-tree garden behind staff) ---
+        // Note: On Cylinder top cap UV, x=512 is center, y=0 is back (-Z), y=1024 is front (+Z)
+        function drawGardenPatch(rx, ry, rw, rh, radius) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(rx + radius, ry);
+          ctx.lineTo(rx + rw - radius, ry);
+          ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + radius);
+          ctx.lineTo(rx + rw, ry + rh - radius);
+          ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - radius, ry + rh);
+          ctx.lineTo(rx + radius, ry + rh);
+          ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - radius);
+          ctx.lineTo(rx, ry + radius);
+          ctx.quadraticCurveTo(rx, ry, rx + radius, ry);
+          ctx.closePath();
+
+          const grassGrad = ctx.createLinearGradient(rx, ry, rx + rw, ry + rh);
+          grassGrad.addColorStop(0, '#44762e');
+          grassGrad.addColorStop(0.5, '#538a39');
+          grassGrad.addColorStop(1, '#3b6727');
+          ctx.fillStyle = grassGrad;
+          ctx.fill();
+
+          // Grass texture speckles
+          ctx.clip();
+          for (let i = 0; i < 3200; i++) {
+            const gx = rx + Math.random() * rw;
+            const gy = ry + Math.random() * rh;
+            ctx.fillStyle = Math.random() > 0.5 ? 'rgba(130, 184, 88, 0.28)' : 'rgba(35, 68, 22, 0.24)';
+            ctx.fillRect(gx, gy, 3, 3);
+          }
+
+          // Stone border trim around the garden
+          ctx.strokeStyle = '#e5dccb';
+          ctx.lineWidth = 10;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Left campus garden bed (beside building & left walkway)
+        drawGardenPatch(48, 330, 235, 325, 36);
+
+        // Right campus garden bed (under the big shade tree, behind the right side of the staff!)
+        drawGardenPatch(690, 275, 295, 380, 42);
+
+        // --- PAVED ASPHALT UNIVERSITY STREET across the front (+Z) ---
+        const roadTop = 695;
+        const roadHeight = 205;
+
+        // Concrete sidewalk curb strip bordering the north edge of the street
+        ctx.fillStyle = '#e2dacb';
+        ctx.fillRect(0, roadTop - 24, 1024, 24);
+        ctx.strokeStyle = '#9e9585';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, roadTop - 24);
+        ctx.lineTo(1024, roadTop - 24);
+        ctx.stroke();
+
+        // Asphalt street surface
+        const roadGrad = ctx.createLinearGradient(0, roadTop, 0, roadTop + roadHeight);
+        roadGrad.addColorStop(0, '#363c46');
+        roadGrad.addColorStop(0.5, '#404752');
+        roadGrad.addColorStop(1, '#323842');
+        ctx.fillStyle = roadGrad;
+        ctx.fillRect(0, roadTop, 1024, roadHeight);
+
+        // Subtle asphalt grain
+        for (let i = 0; i < 7000; i++) {
+          const ax = Math.random() * 1024;
+          const ay = roadTop + Math.random() * roadHeight;
+          const v = 50 + Math.floor(Math.random() * 35);
+          ctx.fillStyle = `rgba(${v}, ${v + 4}, ${v + 10}, 0.28)`;
+          ctx.fillRect(ax, ay, 2, 2);
+        }
+
+        // Crisp white outer road edge lines
+        ctx.fillStyle = 'rgba(245, 247, 250, 0.85)';
+        ctx.fillRect(0, roadTop + 10, 1024, 6);
+        ctx.fillRect(0, roadTop + roadHeight - 16, 1024, 6);
+
+        // Dashed center lane markings (clearly recognizable street!)
+        ctx.fillStyle = '#f5d26b';
+        for (let x = 24; x < 1024; x += 86) {
+          ctx.fillRect(x, roadTop + roadHeight / 2 - 5, 48, 10);
+        }
+
+        // Far-front green verge strip south of the street
+        ctx.fillStyle = '#477832';
+        ctx.fillRect(0, roadTop + roadHeight, 1024, 1024 - (roadTop + roadHeight));
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 16;
+        return tex;
+      }
+
+      // Circular campus base slab (radius slightly inside glass dome)
+      const groundSlab = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.32, 3.85, 0.88, 64),
+        new THREE.MeshStandardMaterial({
+          map: createCourtyardTexture(),
+          roughness: 0.92,
+          metalness: 0.02
+        })
+      );
+      groundSlab.position.y = -0.44;
+      groundSlab.rotation.y = Math.PI / 2;
+      groundSlab.receiveShadow = true;
+      campusGroup.add(groundSlab);
+
+      // Red-and-white painted sidewalk curb strip (seen behind the staff in the photo)
+      const curbGroup = new THREE.Group();
+      const curbSegments = 16;
+      const curbWidth = 5.4;
+      const segW = curbWidth / curbSegments;
+      for (let i = 0; i < curbSegments; i++) {
+        const seg = new THREE.Mesh(
+          new THREE.BoxGeometry(segW, 0.08, 0.14),
+          new THREE.MeshStandardMaterial({
+            color: i % 2 === 0 ? 0xb53c3c : 0xebe6dc,
+            roughness: 0.85
+          })
+        );
+        seg.position.set(-curbWidth / 2 + segW * (i + 0.5), 0.04, 0.18);
+        seg.receiveShadow = true;
+        curbGroup.add(seg);
+      }
+      campusGroup.add(curbGroup);
+
+      // Raised concrete porch apron in front of the building
+      const porchApron = new THREE.Mesh(
+        new THREE.BoxGeometry(5.35, 0.07, 1.35),
+        new THREE.MeshStandardMaterial({ color: 0xd9ceba, roughness: 0.9 })
+      );
+      porchApron.position.set(0, 0.035, -0.55);
+      porchApron.receiveShadow = true;
+      campusGroup.add(porchApron);
+
+      // ============================================================
+      // 3. COLLEGE BUILDING ("كلية التقنيات الصحية والطبية")
+      // ============================================================
+      const buildingGroup = new THREE.Group();
+      buildingGroup.position.set(-0.22, 0, -1.55);
+      campusGroup.add(buildingGroup);
+
+      const wallCreamMat = new THREE.MeshStandardMaterial({ color: 0xeee5d5, roughness: 0.84 });
+      const wallWarmMat = new THREE.MeshStandardMaterial({ color: 0xe3d6c0, roughness: 0.86 });
+      const concreteTrimMat = new THREE.MeshStandardMaterial({ color: 0xd3c7b2, roughness: 0.9 });
+      const roofGreyMat = new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.92 });
+      const glassWindowMat = new THREE.MeshStandardMaterial({
+        color: 0x263544,
+        roughness: 0.18,
+        metalness: 0.55
+      });
+      const frameDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b3834, roughness: 0.6 });
+
+      // Main building mass
+      const mainBlock = new THREE.Mesh(new THREE.BoxGeometry(4.65, 2.72, 1.85), wallCreamMat);
+      mainBlock.position.set(0, 1.36, -0.45);
+      mainBlock.castShadow = true;
+      mainBlock.receiveShadow = true;
+      buildingGroup.add(mainBlock);
+
+      // Concrete roof parapet strip (matching photo's weathered top edge)
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(4.74, 0.2, 1.92), roofGreyMat);
+      parapet.position.set(0, 2.8, -0.45);
+      parapet.castShadow = true;
+      buildingGroup.add(parapet);
+
+      // Lower recessed ground-floor facade band
+      const lowerFacade = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.12, 0.25), wallWarmMat);
+      lowerFacade.position.set(0.22, 0.56, 0.5);
+      lowerFacade.receiveShadow = true;
+      buildingGroup.add(lowerFacade);
+
+      // Horizontal awning / overhang slab under the college sign (just like the photo!)
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.12, 0.55), concreteTrimMat);
+      awning.position.set(0.22, 1.18, 0.62);
+      awning.castShadow = true;
+      awning.receiveShadow = true;
+      buildingGroup.add(awning);
+
+      // Distinctive vertical concrete fins / piers framing the sign panel & left arch
+      const finPositions = [-2.22, -1.78, -1.04, 1.54];
+      finPositions.forEach((fx, idx) => {
+        const finW = idx === 1 ? 0.24 : 0.18;
+        const finD = idx === 2 || idx === 3 ? 0.52 : 0.62;
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(finW, 2.75, finD), wallWarmMat);
+        fin.position.set(fx, 1.375, 0.56);
+        fin.castShadow = true;
+        fin.receiveShadow = true;
+        buildingGroup.add(fin);
+      });
+
+      // Left Wing: Pointed Islamic Arch niche & upper glass window
+      const archBacking = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.35, 0.08), glassWindowMat);
+      archBacking.position.set(-2.0, 1.82, 0.5);
+      buildingGroup.add(archBacking);
+
+      // Upper left window (next to the AC unit)
+      const leftUpperWin = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.96, 0.08), glassWindowMat);
+      leftUpperWin.position.set(-1.42, 1.95, 0.49);
+      buildingGroup.add(leftUpperWin);
+
+      // Window mullions
+      const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.96, 0.1), frameDarkMat);
+      mullionV.position.set(-1.42, 1.95, 0.5);
+      buildingGroup.add(mullionV);
+      const mullionH = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.03, 0.1), frameDarkMat);
+      mullionH.position.set(-1.42, 1.95, 0.5);
+      buildingGroup.add(mullionH);
+
+      // Dual-fan AC outdoor unit mounted on left upper window (iconic detail from the photo)
+      const acBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.52, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.6 })
+      );
+      acBody.position.set(-1.32, 1.72, 0.62);
+      acBody.castShadow = true;
+      buildingGroup.add(acBody);
+
+      [-0.12, 0.12].forEach((dy) => {
+        const fan = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.095, 0.095, 0.04, 18),
+          new THREE.MeshStandardMaterial({ color: 0x2c2c2c, roughness: 0.5 })
+        );
+        fan.rotation.x = Math.PI / 2;
+        fan.position.set(-1.32, 1.72 + dy, 0.71);
+        buildingGroup.add(fan);
+      });
+
+      // Ground floor entrance doorway & windows under the awning
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.96, 0.12), frameDarkMat);
+      doorFrame.position.set(-0.72, 0.48, 0.58);
+      buildingGroup.add(doorFrame);
+      const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.86, 0.14), glassWindowMat);
+      doorGlass.position.set(-0.72, 0.48, 0.58);
+      buildingGroup.add(doorGlass);
+
+      // Right ground window
+      const rightGroundWin = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.62, 0.12), glassWindowMat);
+      rightGroundWin.position.set(0.76, 0.68, 0.58);
+      buildingGroup.add(rightGroundWin);
+
+      // Left ground grilled window
+      const leftGroundWin = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.62, 0.1), glassWindowMat);
+      leftGroundWin.position.set(-1.42, 0.68, 0.5);
+      buildingGroup.add(leftGroundWin);
+
+      // ============================================================
+      // HIGH-RESOLUTION ARABIC COLLEGE SIGN ON THE FACADE
+      // ============================================================
+      function createCollegeSignTexture() {
+        const c = document.createElement('canvas');
+        c.width = 2048;
+        c.height = 1024;
+        const ctx = c.getContext('2d');
+
+        // Clean bright warm-white architectural stucco panel matching the photo
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, 1024);
+        bgGrad.addColorStop(0, '#f5efe2');
+        bgGrad.addColorStop(1, '#ebe2d0');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 2048, 1024);
+
+        // Subtle architectural panel grid lines (visible in the real concrete facade)
+        ctx.strokeStyle = 'rgba(175, 162, 140, 0.22)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(24, 24, 2000, 976);
+        ctx.beginPath();
+        ctx.moveTo(24, 512);
+        ctx.lineTo(2024, 512);
+        ctx.stroke();
+
+        // Prominent Arabic calligraphy text: كلية التقنيات الصحية والطبية
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Soft drop shadow for realistic 3D mounted black-metal lettering
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.26)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 4;
+        ctx.shadowOffsetY = 7;
+
+        ctx.fillStyle = '#0c0e12';
+        ctx.font = '700 206px "Amiri", "Traditional Arabic", "Cairo", serif';
+        ctx.fillText('كلية التقنيات الصحية والطبية', 1024, 420);
+
+        // Subtle decorative underline accent
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = 'rgba(20, 23, 28, 0.35)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(360, 580);
+        ctx.lineTo(1688, 580);
+        ctx.stroke();
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 16;
+        return tex;
+      }
+
+      const signPanelMat = new THREE.MeshStandardMaterial({
+        map: createCollegeSignTexture(),
+        roughness: 0.72,
+        metalness: 0.04
+      });
+      const signPanel = new THREE.Mesh(new THREE.BoxGeometry(2.42, 1.38, 0.08), signPanelMat);
+      signPanel.position.set(0.24, 1.96, 0.52);
+      signPanel.castShadow = true;
+      signPanel.receiveShadow = true;
+      buildingGroup.add(signPanel);
+
+      // Re-render Arabic sign texture once Google Fonts finish loading so Amiri calligraphy is guaranteed crisp
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          const freshSign = createCollegeSignTexture();
+          signPanelMat.map.dispose();
+          signPanelMat.map = freshSign;
+          signPanelMat.needsUpdate = true;
+
+          const freshPlaque = createBrassPlaqueTexture();
+          plaqueMat.map.dispose();
+          plaqueMat.map = freshPlaque;
+          plaqueMat.needsUpdate = true;
+        });
+      }
+
+      // ============================================================
+      // 4. LUSH RIGHT-SIDE TREE & LEFT HEDGES (MATCHING PHOTO)
+      // ============================================================
+      const foliageGroup = new THREE.Group();
+      campusGroup.add(foliageGroup);
+
+      // Large shade tree on the right side of the building
+      const treeGroup = new THREE.Group();
+      treeGroup.position.set(2.85, 0, -0.98);
+      foliageGroup.add(treeGroup);
+
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x4c3726, roughness: 0.95 });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.19, 1.55, 10), barkMat);
+      trunk.position.y = 0.77;
+      trunk.castShadow = true;
+      treeGroup.add(trunk);
+
+      const branch1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.9, 8), barkMat);
+      branch1.position.set(-0.28, 1.5, 0.08);
+      branch1.rotation.z = 0.55;
+      treeGroup.add(branch1);
+
+      const branch2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.85, 8), barkMat);
+      branch2.position.set(0.22, 1.48, -0.1);
+      branch2.rotation.z = -0.45;
+      treeGroup.add(branch2);
+
+      const leafColors = [0x2d4a1e, 0x3a5d27, 0x476e30, 0x243d18];
+      const crownClusters = [
+        [0.0, 2.25, 0.0, 0.78],
+        [-0.58, 2.05, 0.25, 0.62],
+        [0.48, 1.98, 0.18, 0.58],
+        [-0.22, 2.55, -0.22, 0.64],
+        [0.18, 2.48, 0.36, 0.54],
+        [-0.78, 1.72, 0.05, 0.48],
+        [0.55, 1.62, -0.25, 0.48],
+        [-0.35, 1.85, -0.42, 0.52],
+        [0.0, 1.78, 0.45, 0.46]
+      ];
+      crownClusters.forEach(([cx, cy, cz, cr], idx) => {
+        const leafMat = new THREE.MeshStandardMaterial({
+          color: leafColors[idx % leafColors.length],
+          roughness: 0.88
+        });
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(cr, 1), leafMat);
+        puff.position.set(cx, cy, cz);
+        puff.scale.set(1.12, 0.86, 1.05);
+        puff.castShadow = true;
+        puff.receiveShadow = true;
+        treeGroup.add(puff);
+      });
+
+      // Green hedges along the left front of the building
+      const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x4a732d, roughness: 0.9 });
+      [-2.55, -2.15, -1.75, -1.35].forEach((hx, i) => {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24 + (i % 2) * 0.04, 1), hedgeMat);
+        bush.position.set(hx, 0.2, -0.58);
+        bush.scale.set(1.2, 0.85, 0.95);
+        bush.castShadow = true;
+        foliageGroup.add(bush);
+      });
+
+      // ============================================================
+      // 5. ALL 22 STAFF MEMBERS AS 3D MINIATURE FIGURES (2 ROWS)
+      //    Accurately styled after the user's attached group photo
+      // ============================================================
+      const staffGroup = new THREE.Group();
+      campusGroup.add(staffGroup);
+
+      const animatedPeople = [];
+
+      function createPerson3D(spec) {
+        const person = new THREE.Group();
+        const scaleH = spec.height || 1.0;
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: spec.skin || 0xe5be9e, roughness: 0.65 });
+        const topMat = new THREE.MeshStandardMaterial({ color: spec.top, roughness: 0.72 });
+        const innerMat = new THREE.MeshStandardMaterial({ color: spec.inner || spec.top, roughness: 0.7 });
+        const bottomMat = new THREE.MeshStandardMaterial({ color: spec.bottom, roughness: 0.78 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: spec.shoes || 0x1c1c1e, roughness: 0.5 });
+
+        // Shoes
+        [-0.048, 0.048].forEach((lx) => {
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.036, 0.095), shoeMat);
+          shoe.position.set(lx, 0.018, 0.018);
+          shoe.castShadow = true;
+          person.add(shoe);
+        });
+
+        // Lower body (Skirt vs Trousers)
+        if (spec.skirt) {
+          const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.118, 0.42, 14), bottomMat);
+          skirt.position.y = 0.24;
+          skirt.castShadow = true;
+          skirt.receiveShadow = true;
+          person.add(skirt);
+        } else {
+          [-0.046, 0.046].forEach((lx) => {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.033, 0.42, 10), bottomMat);
+            leg.position.set(lx, 0.24, 0);
+            leg.castShadow = true;
+            person.add(leg);
+          });
+        }
+
+        // Upper torso (Blazer / Shirt / Jacket)
+        const torsoW = spec.gender === 'm' ? 0.205 : 0.178;
+        const torsoD = spec.gender === 'm' ? 0.115 : 0.105;
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, 0.28, torsoD), topMat);
+        torso.position.y = 0.58;
+        torso.castShadow = true;
+        torso.receiveShadow = true;
+        person.add(torso);
+
+        // Inner shirt / blouse V-front for blazers & suits
+        if (spec.blazer) {
+          const innerFront = new THREE.Mesh(new THREE.BoxGeometry(torsoW * 0.46, 0.24, torsoD + 0.012), innerMat);
+          innerFront.position.set(0, 0.59, 0.004);
+          person.add(innerFront);
+
+          // Optional necktie for men in suits
+          if (spec.tie) {
+            const tieMat = new THREE.MeshStandardMaterial({ color: spec.tie, roughness: 0.5 });
+            const tie = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.16, 0.014), tieMat);
+            tie.position.set(0, 0.59, torsoD / 2 + 0.012);
+            person.add(tie);
+          }
+
+          // Optional decorative scarf/pendant accent
+          if (spec.scarf) {
+            const scarfMat = new THREE.MeshStandardMaterial({ color: spec.scarf, roughness: 0.65 });
+            const scarf = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.09, 12), scarfMat);
+            scarf.position.set(0, 0.69, 0.015);
+            person.add(scarf);
+          }
+        }
+
+        // Plaid accent lines for the plaid-shirt man on far right
+        if (spec.plaid) {
+          const stripeMat = new THREE.MeshStandardMaterial({ color: 0x221c1d, roughness: 0.8 });
+          [-0.045, 0.045].forEach((sx) => {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.275, torsoD + 0.008), stripeMat);
+            st.position.set(sx, 0.58, 0);
+            person.add(st);
+          });
+        }
+
+        // Arms (slightly angled forward like a formal group portrait)
+        const armOffset = torsoW / 2 + 0.026;
+        [-1, 1].forEach((side) => {
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.025, 0.26, 8), topMat);
+          arm.position.set(side * armOffset, 0.56, 0.02);
+          arm.rotation.z = side * (spec.gender === 'f' ? 0.14 : 0.08);
+          arm.rotation.x = -0.14;
+          arm.castShadow = true;
+          person.add(arm);
+
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), skinMat);
+          hand.position.set(side * (armOffset - 0.025), 0.43, 0.045);
+          person.add(hand);
+        });
+
+        // Neck
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.055, 10), skinMat);
+        neck.position.y = 0.74;
+        person.add(neck);
+
+        // Head
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.076, 16, 16), skinMat);
+        head.position.y = 0.825;
+        head.castShadow = true;
+        person.add(head);
+
+        // Subtle eyes (warm friendly expression)
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e1815 });
+        [-0.024, 0.024].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), eyeMat);
+          eye.position.set(ex, 0.835, 0.068);
+          person.add(eye);
+        });
+
+        // Glasses for senior faculty member
+        if (spec.glasses) {
+          const rimMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.6, roughness: 0.3 });
+          [-0.025, 0.025].forEach((gx) => {
+            const g = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.003, 6, 12), rimMat);
+            g.position.set(gx, 0.835, 0.072);
+            person.add(g);
+          });
+        }
+
+        // Hair or Hijab
+        if (spec.hijab) {
+          const hijabMat = new THREE.MeshStandardMaterial({ color: spec.hijab, roughness: 0.76 });
+          // Outer wrap around head
+          const wrap = new THREE.Mesh(new THREE.SphereGeometry(0.086, 16, 16), hijabMat);
+          wrap.position.set(0, 0.83, -0.014);
+          wrap.castShadow = true;
+          person.add(wrap);
+          // Shoulder drape
+          const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.095, 0.14, 14), hijabMat);
+          drape.position.set(0, 0.735, -0.008);
+          person.add(drape);
+        } else {
+          const hairMat = new THREE.MeshStandardMaterial({ color: spec.hair || 0x241d19, roughness: 0.85 });
+          if (!spec.bald) {
+            const hairCap = new THREE.Mesh(
+              new THREE.SphereGeometry(0.081, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+              hairMat
+            );
+            hairCap.position.set(0, 0.836, -0.008);
+            person.add(hairCap);
+          }
+          if (spec.bun) {
+            const bun = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), hairMat);
+            bun.position.set(0, 0.86, -0.075);
+            person.add(bun);
+          }
+          if (spec.beard) {
+            const beardMat = new THREE.MeshStandardMaterial({ color: spec.hair || 0x241d19, roughness: 0.9 });
+            const beard = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.034, 0.048), beardMat);
+            beard.position.set(0, 0.778, 0.045);
+            person.add(beard);
+          }
+        }
+
+        person.scale.setScalar(scaleH);
+        return person;
+      }
+
+      // Front Row — 12 Women (left to right, matching the photo)
+      const frontRowSpecs = [
+        { gender: 'f', hijab: 0x3b3532, top: 0x1b1d21, inner: 0xf4f4f2, bottom: 0x191b1f, blazer: true, shoes: 0xebeae6, height: 0.98 },
+        { gender: 'f', hijab: 0xd4b698, top: 0x1c1e22, inner: 0xf2ece0, bottom: 0x1a1c20, blazer: true, skirt: true, height: 1.0 },
+        { gender: 'f', hijab: 0x17181b, top: 0x1d1f24, inner: 0x18191d, bottom: 0x181a1e, blazer: true, height: 0.99 },
+        { gender: 'f', hijab: 0xead4d4, top: 0x282a2f, bottom: 0x7a7e85, height: 0.95 },
+        { gender: 'f', hijab: 0xd8c1ac, top: 0x232226, inner: 0xd9c2ab, bottom: 0x1e1f22, blazer: true, scarf: 0xc9a98d, skirt: true, shoes: 0x8f7562, height: 0.96 },
+        { gender: 'f', hair: 0x221a16, bun: true, top: 0x621e4c, bottom: 0x17181c, skirt: true, height: 0.98 }, // Center-left purple blouse
+        { gender: 'f', hijab: 0xd2b89d, top: 0x1c1d21, inner: 0xc96f5d, bottom: 0x1b1c20, blazer: true, skirt: true, height: 0.97 },
+        { gender: 'f', hijab: 0x5c6638, top: 0x1d1f22, inner: 0xd8d8d6, bottom: 0x1e2024, blazer: true, shoes: 0xd8cfc2, height: 0.97 },
+        { gender: 'f', hijab: 0x151619, top: 0x1a1c20, inner: 0x1a1c20, bottom: 0x191b1e, blazer: true, height: 0.95 },
+        { gender: 'f', hijab: 0xb69580, top: 0x1c1d21, inner: 0x1c1d21, bottom: 0x1b1c20, blazer: true, shoes: 0xd9cec0, height: 0.96 },
+        { gender: 'f', hijab: 0x16171a, top: 0x1c1d21, bottom: 0x1a1b1f, skirt: true, height: 0.99 },
+        { gender: 'f', hijab: 0x2d4e78, top: 0xf4f5f7, bottom: 0x3b638f, shoes: 0xcab092, height: 0.96 } // Far-right white shirt + jeans
+      ];
+
+      // Back Row — 10 Men (left to right, matching the photo)
+      const backRowSpecs = [
+        { gender: 'm', hair: 0x231d19, top: 0x1f2125, bottom: 0x202329, height: 1.07 },
+        { gender: 'm', hair: 0x211b17, beard: true, top: 0x1c1e22, bottom: 0x252830, height: 1.08 },
+        { gender: 'm', hair: 0x221b17, beard: true, top: 0xb8c5cc, bottom: 0x2c3038, height: 1.09 },
+        { gender: 'm', hair: 0xbcbab5, top: 0x3a3d42, inner: 0xf2f2f2, bottom: 0x35383d, blazer: true, tie: 0x262930, height: 1.06 },
+        { gender: 'm', hair: 0x9c9a96, top: 0x454a52, inner: 0xf4f5f7, bottom: 0x3e4249, blazer: true, tie: 0x2b3e5c, height: 1.09 }, // Senior center
+        { gender: 'm', hair: 0xa6a4a0, glasses: true, top: 0x2b2d31, inner: 0xf2f2f2, bottom: 0x292b2f, blazer: true, tie: 0x232529, height: 1.05 },
+        { gender: 'm', bald: true, beard: true, top: 0x1f2126, inner: 0xf4f4f4, bottom: 0x1f2126, blazer: true, tie: 0x3a3c42, height: 1.11 },
+        { gender: 'm', hair: 0x29221d, beard: true, top: 0x6b92c4, bottom: 0x293242, height: 1.1 },
+        { gender: 'm', hair: 0x25201c, beard: true, top: 0x1d1f24, inner: 0xf5f5f5, bottom: 0x1d1f24, blazer: true, tie: 0x1c1d21, height: 1.14 },
+        { gender: 'm', hair: 0x28201b, top: 0x8e2c32, plaid: true, bottom: 0x2a3340, height: 1.06 } // Far-right plaid shirt
+      ];
+
+      // Place Front Row gently arced in front of the building
+      const frontSpan = 4.68;
+      frontRowSpecs.forEach((spec, idx) => {
+        const t = idx / (frontRowSpecs.length - 1);
+        const x = -frontSpan / 2 + t * frontSpan;
+        const z = 0.88 - Math.cos((t - 0.5) * Math.PI) * 0.12;
+        const p = createPerson3D(spec);
+        p.position.set(x, 0.0, z);
+        p.rotation.y = (0.5 - t) * 0.14;
+        staffGroup.add(p);
+        animatedPeople.push({ mesh: p, phase: idx * 0.55, baseY: 0.0 });
+      });
+
+      // Place Back Row standing directly behind Front Row
+      const backSpan = 4.12;
+      backRowSpecs.forEach((spec, idx) => {
+        const t = idx / (backRowSpecs.length - 1);
+        const x = -backSpan / 2 + 0.12 + t * backSpan;
+        const z = 0.44 - Math.cos((t - 0.5) * Math.PI) * 0.1;
+        const p = createPerson3D(spec);
+        p.position.set(x, 0.02, z);
+        p.rotation.y = (0.5 - t) * 0.12;
+        staffGroup.add(p);
+        animatedPeople.push({ mesh: p, phase: (idx + 12) * 0.62, baseY: 0.02 });
+      });
+
+      // ============================================================
+      // 5B. SURROUNDING CAMPUS LIFE DETAILS:
+      //     (1) Two female students sitting in the garden eating a meal
+      //     (2) A small cat perched on top of the building
+      //     (3) A white Jetour Dashing SUV parked in the far corner
+      // ============================================================
+
+      // --- (1) Garden lawn, picnic bench & two female students eating a meal ---
+      const gardenGroup = new THREE.Group();
+      // Placed behind the right side of the staff, sheltered under the big shade tree!
+      gardenGroup.position.set(2.74, 0, -0.32);
+      gardenGroup.rotation.y = -0.38;
+      campusGroup.add(gardenGroup);
+
+      // Soft raised garden lawn turf under the tree
+      const lawnPatch = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.02, 1.08, 0.035, 24),
+        new THREE.MeshStandardMaterial({ color: 0x4a7e32, roughness: 0.92 })
+      );
+      lawnPatch.position.y = 0.018;
+      lawnPatch.receiveShadow = true;
+      gardenGroup.add(lawnPatch);
+
+      // Matching left-side campus garden flowerbed with small ornamental shrub & bench
+      const leftGardenDecor = new THREE.Group();
+      leftGardenDecor.position.set(-2.82, 0, 0.05);
+      campusGroup.add(leftGardenDecor);
+
+      const benchSeat = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.04, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x7a4e2a, roughness: 0.8 })
+      );
+      benchSeat.position.set(0, 0.16, 0);
+      benchSeat.rotation.y = 0.35;
+      benchSeat.castShadow = true;
+      leftGardenDecor.add(benchSeat);
+
+      const benchBack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.18, 0.035),
+        new THREE.MeshStandardMaterial({ color: 0x7a4e2a, roughness: 0.8 })
+      );
+      benchBack.position.set(-0.04, 0.25, -0.09);
+      benchBack.rotation.y = 0.35;
+      leftGardenDecor.add(benchBack);
+
+      // Two miniature campus street lamps spaced wide apart along the road edges
+      const streetLampMaterials = [];
+      const streetLampLights = [];
+      [-3.38, 3.28].forEach((lx) => {
+        const lamp = new THREE.Group();
+        lamp.position.set(lx, 0, 1.46);
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.03, 1.05, 8),
+          new THREE.MeshStandardMaterial({ color: 0x262c36, metalness: 0.6, roughness: 0.4 })
+        );
+        pole.position.y = 0.525;
+        lamp.add(pole);
+        const bulbMat = new THREE.MeshStandardMaterial({
+          color: 0xfff6d6,
+          emissive: 0xffd873,
+          emissiveIntensity: 1.15
+        });
+        streetLampMaterials.push(bulbMat);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), bulbMat);
+        bulb.position.y = 1.08;
+        lamp.add(bulb);
+
+        const lampGlow = new THREE.PointLight(0xffdd88, 0.55, 3.8);
+        lampGlow.position.set(0, 1.05, 0);
+        lamp.add(lampGlow);
+        streetLampLights.push(lampGlow);
+
+        campusGroup.add(lamp);
+      });
+
+      // Subtle stepping stones / flower accents around garden edge
+      const flowerColors = [0xe85d75, 0xf2c94c, 0xf6f6f4];
+      for (let f = 0; f < 6; f++) {
+        const ang = (f / 6) * Math.PI * 2 + 0.3;
+        const fl = new THREE.Mesh(
+          new THREE.SphereGeometry(0.045, 7, 7),
+          new THREE.MeshStandardMaterial({ color: flowerColors[f % flowerColors.length], roughness: 0.8 })
+        );
+        fl.position.set(Math.cos(ang) * 0.92, 0.06, Math.sin(ang) * 0.92);
+        gardenGroup.add(fl);
+      }
+
+      // Picnic blanket on the grass
+      const blanketMat = new THREE.MeshStandardMaterial({ color: 0xd94f4f, roughness: 0.88 });
+      const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.018, 0.82), blanketMat);
+      blanket.position.set(0, 0.048, 0);
+      blanket.receiveShadow = true;
+      gardenGroup.add(blanket);
+
+      // Blanket cream accent stripe
+      const blanketStripe = new THREE.Mesh(
+        new THREE.BoxGeometry(1.06, 0.02, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xf4ebd9, roughness: 0.88 })
+      );
+      blanketStripe.position.set(0, 0.049, 0);
+      gardenGroup.add(blanketStripe);
+
+      // Meal setup in the center between the two students (plates, sandwiches, juice cups)
+      const plateMat = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.35 });
+      const foodMat1 = new THREE.MeshStandardMaterial({ color: 0xd9963b, roughness: 0.75 }); // warm sandwich/pastry
+      const foodMat2 = new THREE.MeshStandardMaterial({ color: 0x629c3a, roughness: 0.8 });  // fresh salad
+      const cupMat1 = new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.3 });   // orange juice
+      const cupMat2 = new THREE.MeshStandardMaterial({ color: 0x3b82c4, roughness: 0.3 });   // water/drink
+
+      [-0.12, 0.12].forEach((px, idx) => {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, 0.016, 14), plateMat);
+        plate.position.set(px, 0.066, 0.02);
+        gardenGroup.add(plate);
+
+        const food = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.032, 0.055),
+          idx === 0 ? foodMat1 : foodMat2
+        );
+        food.position.set(px, 0.088, 0.02);
+        gardenGroup.add(food);
+
+        const cup = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.026, 0.02, 0.068, 10),
+          idx === 0 ? cupMat1 : cupMat2
+        );
+        cup.position.set(px * 1.4, 0.092, -0.1);
+        gardenGroup.add(cup);
+      });
+
+      // Shared snack basket
+      const basket = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.06, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x9c6e3b, roughness: 0.85 })
+      );
+      basket.position.set(0, 0.088, -0.15);
+      gardenGroup.add(basket);
+
+      // Helper to build a seated female student eating
+      function createSeatedStudent(spec) {
+        const stu = new THREE.Group();
+        const skinM = new THREE.MeshStandardMaterial({ color: 0xe5be9e, roughness: 0.65 });
+        const topM = new THREE.MeshStandardMaterial({ color: spec.top, roughness: 0.72 });
+        const bottomM = new THREE.MeshStandardMaterial({ color: spec.bottom, roughness: 0.78 });
+        const hijabM = new THREE.MeshStandardMaterial({ color: spec.hijab, roughness: 0.76 });
+
+        // Seated hips/skirt base resting on blanket
+        const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.13, 0.14, 12), bottomM);
+        seat.position.set(0, 0.07, 0);
+        seat.castShadow = true;
+        stu.add(seat);
+
+        // Bent legs tucked forward
+        [-0.045, 0.045].forEach((lx) => {
+          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.18, 8), bottomM);
+          thigh.rotation.x = Math.PI / 2;
+          thigh.position.set(lx, 0.055, 0.11);
+          stu.add(thigh);
+        });
+
+        // Torso
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.24, 0.1), topM);
+        torso.position.set(0, 0.25, 0);
+        torso.castShadow = true;
+        stu.add(torso);
+
+        // Arms reaching slightly toward the meal
+        [-1, 1].forEach((side) => {
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.023, 0.22, 8), topM);
+          arm.position.set(side * 0.095, 0.24, 0.065);
+          arm.rotation.x = -0.68;
+          arm.rotation.z = side * 0.15;
+          stu.add(arm);
+
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.021, 8, 8), skinM);
+          hand.position.set(side * 0.08, 0.165, 0.14);
+          stu.add(hand);
+        });
+
+        // Head & hijab
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 14), skinM);
+        head.position.set(0, 0.445, 0.01);
+        head.castShadow = true;
+        stu.add(head);
+
+        const wrap = new THREE.Mesh(new THREE.SphereGeometry(0.081, 14, 14), hijabM);
+        wrap.position.set(0, 0.45, -0.005);
+        stu.add(wrap);
+
+        const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.088, 0.12, 12), hijabM);
+        drape.position.set(0, 0.37, -0.004);
+        stu.add(drape);
+
+        // Backpack sitting beside student
+        const bag = new THREE.Mesh(
+          new THREE.BoxGeometry(0.11, 0.15, 0.07),
+          new THREE.MeshStandardMaterial({ color: spec.bag, roughness: 0.8 })
+        );
+        bag.position.set(spec.bagSide * 0.18, 0.08, -0.08);
+        bag.rotation.y = spec.bagSide * 0.4;
+        stu.add(bag);
+
+        return stu;
+      }
+
+      const student1 = createSeatedStudent({
+        top: 0x3b608c,
+        bottom: 0x22262e,
+        hijab: 0xe6d2bf,
+        bag: 0x8f3a4a,
+        bagSide: -1
+      });
+      student1.position.set(-0.34, 0.055, 0.04);
+      student1.rotation.y = Math.PI / 2 - 0.18;
+      gardenGroup.add(student1);
+
+      const student2 = createSeatedStudent({
+        top: 0x7b4c6f,
+        bottom: 0x1e2026,
+        hijab: 0x23252a,
+        bag: 0x2d5e57,
+        bagSide: 1
+      });
+      student2.position.set(0.34, 0.055, 0.04);
+      student2.rotation.y = -Math.PI / 2 + 0.18;
+      gardenGroup.add(student2);
+
+      // --- (2) Small cute cat perched on top of the college building ---
+      const catGroup = new THREE.Group();
+      // Perched right on the front concrete roof parapet ledge above the facade!
+      catGroup.position.set(-0.88, 2.9, 0.38);
+      catGroup.rotation.y = 0.22;
+      buildingGroup.add(catGroup);
+
+      const catFurMat = new THREE.MeshStandardMaterial({ color: 0xe39b4b, roughness: 0.82 }); // warm ginger tabby
+      const catCreamMat = new THREE.MeshStandardMaterial({ color: 0xfaeedb, roughness: 0.85 });
+      const catDarkMat = new THREE.MeshBasicMaterial({ color: 0x181412 });
+
+      // Sitting cat body
+      const catBody = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), catFurMat);
+      catBody.scale.set(0.95, 1.25, 1.05);
+      catBody.position.set(0, 0.095, 0);
+      catBody.castShadow = true;
+      catGroup.add(catBody);
+
+      // Cream chest patch
+      const catChest = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), catCreamMat);
+      catChest.position.set(0, 0.095, 0.05);
+      catGroup.add(catChest);
+
+      // Front paws dangling/resting cleanly on ledge
+      [-0.032, 0.032].forEach((px) => {
+        const paw = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.016, 0.075, 8), catCreamMat);
+        paw.position.set(px, 0.038, 0.055);
+        catGroup.add(paw);
+      });
+
+      // Cat head
+      const catHead = new THREE.Mesh(new THREE.SphereGeometry(0.064, 12, 12), catFurMat);
+      catHead.position.set(0, 0.21, 0.035);
+      catHead.castShadow = true;
+      catGroup.add(catHead);
+
+      // Pointy cat ears
+      [-0.036, 0.036].forEach((ex) => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.052, 4), catFurMat);
+        ear.position.set(ex, 0.275, 0.03);
+        ear.rotation.z = ex < 0 ? 0.25 : -0.25;
+        catGroup.add(ear);
+      });
+
+      // Tiny eyes & pink nose
+      [-0.022, 0.022].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), catDarkMat);
+        eye.position.set(ex, 0.218, 0.092);
+        catGroup.add(eye);
+      });
+      const nose = new THREE.Mesh(
+        new THREE.SphereGeometry(0.007, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xe68a98 })
+      );
+      nose.position.set(0, 0.2, 0.098);
+      catGroup.add(nose);
+
+      // Curled tail wrapping around side (gently animated in animate())
+      const catTail = new THREE.Mesh(
+        new THREE.TorusGeometry(0.065, 0.014, 8, 16, Math.PI * 1.15),
+        catFurMat
+      );
+      catTail.position.set(0.075, 0.065, -0.02);
+      catTail.rotation.x = Math.PI / 2 - 0.35;
+      catTail.rotation.z = -0.4;
+      catGroup.add(catTail);
+
+      // --- (3) White Jetour Dashing SUV parked in the far corner ---
+      function createJetourDashingWhite() {
+        const car = new THREE.Group();
+
+        const pearlWhiteMat = new THREE.MeshStandardMaterial({
+          color: 0xf6f8fa,
+          roughness: 0.22,
+          metalness: 0.18
+        });
+        const glossyBlackMat = new THREE.MeshStandardMaterial({
+          color: 0x16191f,
+          roughness: 0.18,
+          metalness: 0.45
+        });
+        const darkGlassMat = new THREE.MeshStandardMaterial({
+          color: 0x1c2836,
+          roughness: 0.1,
+          metalness: 0.72
+        });
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.65 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0xbec6d0, roughness: 0.25, metalness: 0.85 });
+        const ledWhiteMat = new THREE.MeshStandardMaterial({
+          color: 0xf4fbff,
+          emissive: 0xdff4ff,
+          emissiveIntensity: 1.35,
+          roughness: 0.2
+        });
+        const ledRedMat = new THREE.MeshStandardMaterial({
+          color: 0xff3b4a,
+          emissive: 0xff1f30,
+          emissiveIntensity: 1.25,
+          roughness: 0.25
+        });
+        car.userData.ledWhiteMat = ledWhiteMat;
+        car.userData.ledRedMat = ledRedMat;
+
+        // Sporty sculpted lower SUV chassis
+        const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.19, 1.28), pearlWhiteMat);
+        lowerBody.position.set(0, 0.19, 0);
+        lowerBody.castShadow = true;
+        lowerBody.receiveShadow = true;
+        car.add(lowerBody);
+
+        // Sleek sloping hood
+        const hood = new THREE.Mesh(new THREE.BoxGeometry(0.53, 0.07, 0.42), pearlWhiteMat);
+        hood.position.set(0, 0.295, 0.37);
+        hood.rotation.x = 0.12;
+        car.add(hood);
+
+        // Sporty coupe-SUV greenhouse cabin (blacked-out pillars & tinted windows)
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.17, 0.66), darkGlassMat);
+        cabin.position.set(0, 0.355, -0.07);
+        cabin.castShadow = true;
+        car.add(cabin);
+
+        // White aerodynamic roof panel + rear sporty Jetour Dashing spoiler
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.032, 0.56), pearlWhiteMat);
+        roof.position.set(0, 0.445, -0.09);
+        car.add(roof);
+
+        const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.025, 0.09), glossyBlackMat);
+        spoiler.position.set(0, 0.44, -0.42);
+        spoiler.rotation.x = -0.18;
+        car.add(spoiler);
+
+        // Distinctive wide frameless parametric front grille (Jetour Dashing signature!)
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.03), glossyBlackMat);
+        grille.position.set(0, 0.18, 0.635);
+        car.add(grille);
+
+        // Slim sharp LED DRL headlight strips
+        [-0.18, 0.18].forEach((hx) => {
+          const drl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.028), ledWhiteMat);
+          drl.position.set(hx, 0.26, 0.635);
+          drl.rotation.z = hx < 0 ? -0.14 : 0.14;
+          car.add(drl);
+        });
+
+        // Full-width sporty LED taillight bar
+        const tailBar = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.026, 0.028), ledRedMat);
+        tailBar.position.set(0, 0.245, -0.635);
+        car.add(tailBar);
+
+        // Black lower cladding & wheel arches
+        const bumperFront = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.055, 0.08), glossyBlackMat);
+        bumperFront.position.set(0, 0.1, 0.61);
+        car.add(bumperFront);
+
+        // Side mirrors
+        [-0.3, 0.3].forEach((mx) => {
+          const mir = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.03, 0.06), pearlWhiteMat);
+          mir.position.set(mx, 0.31, 0.18);
+          car.add(mir);
+        });
+
+        // 4 Sporty Alloy Wheels
+        const wheelCoords = [
+          [-0.27, 0.105, 0.38],
+          [0.27, 0.105, 0.38],
+          [-0.27, 0.105, -0.38],
+          [0.27, 0.105, -0.38]
+        ];
+        wheelCoords.forEach(([wx, wy, wz]) => {
+          const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.075, 16), wheelMat);
+          tire.rotation.z = Math.PI / 2;
+          tire.position.set(wx, wy, wz);
+          tire.castShadow = true;
+          car.add(tire);
+
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.08, 12), rimMat);
+          rim.rotation.z = Math.PI / 2;
+          rim.position.set(wx, wy, wz);
+          car.add(rim);
+        });
+
+        return car;
+      }
+
+      const jetourCar = createJetourDashingWhite();
+      // Parked neatly along the far right side of the paved university street
+      jetourCar.position.set(2.58, 0.0, 2.24);
+      jetourCar.rotation.y = -Math.PI / 2 + 0.14;
+      jetourCar.scale.setScalar(0.84);
+      const carHeadlightGlow = new THREE.PointLight(0xeef8ff, 0.32, 2.2);
+      carHeadlightGlow.position.set(0, 0.24, 0.85);
+      jetourCar.add(carHeadlightGlow);
+      campusGroup.add(jetourCar);
+
+      // ============================================================
+      // 6. SWIRLING 3D SNOWFLAKES & SPARKLING GOLD GLITTER SYSTEM
+      // ============================================================
+      function createSnowflakeTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 28);
+        g.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        g.addColorStop(0.45, 'rgba(240, 248, 255, 0.92)');
+        g.addColorStop(0.8, 'rgba(215, 236, 255, 0.35)');
+        g.addColorStop(1, 'rgba(215, 236, 255, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+
+        // Subtle 6-point crystal star inside the flake
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2.2;
+        ctx.translate(32, 32);
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath();
+          ctx.moveTo(-16, 0);
+          ctx.lineTo(16, 0);
+          ctx.stroke();
+          ctx.rotate(Math.PI / 3);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createGoldGlitterTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+
+        // Radiant golden core
+        const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 26);
+        g.addColorStop(0, 'rgba(255, 253, 232, 1)');
+        g.addColorStop(0.28, 'rgba(255, 223, 122, 0.98)');
+        g.addColorStop(0.65, 'rgba(224, 174, 58, 0.45)');
+        g.addColorStop(1, 'rgba(212, 166, 62, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+
+        // 4-point diamond sparkle rays
+        ctx.fillStyle = 'rgba(255, 250, 220, 0.95)';
+        ctx.beginPath();
+        ctx.moveTo(32, 4);
+        ctx.quadraticCurveTo(34, 30, 60, 32);
+        ctx.quadraticCurveTo(34, 34, 32, 60);
+        ctx.quadraticCurveTo(30, 34, 4, 32);
+        ctx.quadraticCurveTo(30, 30, 32, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function initDomeParticles(count, baseFall) {
+        const positions = new Float32Array(count * 3);
+        const vel = new Float32Array(count * 3);
+        const phase = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+          const r = Math.cbrt(Math.random()) * (GLOBE_RADIUS - 0.3);
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          let px = r * Math.sin(phi) * Math.cos(theta);
+          let py = Math.max(GROUND_Y + 0.12, r * Math.cos(phi) + 0.45);
+          let pz = r * Math.sin(phi) * Math.sin(theta);
+
+          const dist = Math.hypot(px, py - 0.12, pz);
+          if (dist > GLOBE_RADIUS - 0.25) {
+            const sc = (GLOBE_RADIUS - 0.25) / dist;
+            px *= sc;
+            py = (py - 0.12) * sc + 0.12;
+            pz *= sc;
+          }
+          positions[i * 3] = px;
+          positions[i * 3 + 1] = py;
+          positions[i * 3 + 2] = pz;
+
+          vel[i * 3] = (Math.random() - 0.5) * 0.014;
+          vel[i * 3 + 1] = -baseFall - Math.random() * baseFall;
+          vel[i * 3 + 2] = (Math.random() - 0.5) * 0.014;
+          phase[i] = Math.random() * Math.PI * 2;
+        }
+        return { positions, vel, phase, count };
+      }
+
+      // Layer A: Crisp falling snow (560 flakes)
+      const snowData = initDomeParticles(280, 0.0085);
+      const snowGeo = new THREE.BufferGeometry();
+      snowGeo.setAttribute('position', new THREE.BufferAttribute(snowData.positions, 3));
+      const snowMat = new THREE.PointsMaterial({
+        map: createSnowflakeTexture(),
+        size: 0.145,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.NormalBlending,
+        depthWrite: false
+      });
+      const snowPoints = new THREE.Points(snowGeo, snowMat);
+      globeMaster.add(snowPoints);
+
+      // Layer B: Sparkling gold glitter (520 shimmering flecks)
+      const glitterData = initDomeParticles(260, 0.0055);
+      const glitterGeo = new THREE.BufferGeometry();
+      glitterGeo.setAttribute('position', new THREE.BufferAttribute(glitterData.positions, 3));
+      const glitterMat = new THREE.PointsMaterial({
+        map: createGoldGlitterTexture(),
+        size: 0.175,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const glitterPoints = new THREE.Points(glitterGeo, glitterMat);
+      globeMaster.add(glitterPoints);
+
+      // Layer C: Extra-bright large star sparkles (140 hero glints)
+      const sparkleData = initDomeParticles(70, 0.0045);
+      const sparkleGeo = new THREE.BufferGeometry();
+      sparkleGeo.setAttribute('position', new THREE.BufferAttribute(sparkleData.positions, 3));
+      const sparkleMat = new THREE.PointsMaterial({
+        map: createGoldGlitterTexture(),
+        color: 0xfff3c4,
+        size: 0.23,
+        transparent: true,
+        opacity: 0.82,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sparklePoints = new THREE.Points(sparkleGeo, sparkleMat);
+      globeMaster.add(sparklePoints);
+
+      let shakeEnergy = 0.0; // Start lively so snow & gold glitter are immediately clear
+      let shakeTime = 0;
+
+      function stirParticleLayer(layer, power, liftBias) {
+        for (let i = 0; i < layer.count; i++) {
+          const ix = i * 3;
+          const angle = Math.random() * Math.PI * 2;
+          const swirl = (0.055 + Math.random() * 0.095) * power;
+          layer.vel[ix] += Math.cos(angle) * swirl;
+          layer.vel[ix + 1] += (liftBias + Math.random() * 0.13) * power;
+          layer.vel[ix + 2] += Math.sin(angle) * swirl;
+        }
+      }
+
+      // ============================================================
+      // 6B. REALISTIC SNOW-GLOBE CHRISTMAS MUSIC BOX (WEB AUDIO API)
+      //     Reliable cross-browser audio unlock + warm audible celesta chime
+      // ============================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let musicPlaying = false;
+      let musicSchedulerId = null;
+      let nextNoteTime = 0;
+      let noteIndex = 0;
+
+      // Classic Christmas Music-Box Melody (Jingle Bells + We Wish You a Merry Christmas)
+      // [frequencyHz, durationSec]
+      const CHRISTMAS_MELODY = [
+        // Jingle Bells chorus
+        [659.25, 0.26], [659.25, 0.26], [659.25, 0.52],
+        [659.25, 0.26], [659.25, 0.26], [659.25, 0.52],
+        [659.25, 0.26], [783.99, 0.26], [523.25, 0.36], [587.33, 0.16], [659.25, 0.85],
+        [698.46, 0.26], [698.46, 0.26], [698.46, 0.36], [698.46, 0.16],
+        [698.46, 0.26], [659.25, 0.26], [659.25, 0.26], [659.25, 0.14], [659.25, 0.14],
+        [659.25, 0.26], [587.33, 0.26], [587.33, 0.26], [659.25, 0.26], [587.33, 0.50], [783.99, 0.52],
+        // Repeat resolution
+        [659.25, 0.26], [659.25, 0.26], [659.25, 0.52],
+        [659.25, 0.26], [659.25, 0.26], [659.25, 0.52],
+        [659.25, 0.26], [783.99, 0.26], [523.25, 0.36], [587.33, 0.16], [659.25, 0.85],
+        [698.46, 0.26], [698.46, 0.26], [698.46, 0.36], [698.46, 0.16],
+        [698.46, 0.26], [659.25, 0.26], [659.25, 0.26], [659.25, 0.14], [659.25, 0.14],
+        [783.99, 0.26], [783.99, 0.26], [698.46, 0.26], [587.33, 0.26], [523.25, 0.95],
+        // We Wish You a Merry Christmas phrase
+        [392.00, 0.28], [523.25, 0.28], [523.25, 0.15], [587.33, 0.15], [523.25, 0.15], [493.88, 0.15],
+        [440.00, 0.28], [440.00, 0.28], [440.00, 0.28],
+        [587.33, 0.28], [587.33, 0.15], [659.25, 0.15], [587.33, 0.15], [523.25, 0.15],
+        [493.88, 0.28], [392.00, 0.28], [392.00, 0.28],
+        [659.25, 0.28], [659.25, 0.15], [698.46, 0.15], [659.25, 0.15], [587.33, 0.15],
+        [523.25, 0.28], [440.00, 0.28], [392.00, 0.15], [392.00, 0.15],
+        [440.00, 0.28], [587.33, 0.28], [493.88, 0.28], [523.25, 1.0]
+      ];
+
+      function initAndUnlockAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) {
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+
+          if (typeof audioCtx.createDynamicsCompressor === 'function') {
+            const comp = audioCtx.createDynamicsCompressor();
+            masterGain.connect(comp);
+            comp.connect(audioCtx.destination);
+          } else {
+            masterGain.connect(audioCtx.destination);
+          }
+        }
+        // iOS / Safari synchronous silent buffer unlock inside user gesture
+        try {
+          const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+          const src = audioCtx.createBufferSource();
+          src.buffer = silentBuf;
+          src.connect(audioCtx.destination);
+          src.start(0);
+        } catch (err) {
+          // Ignore unlock buffer error
+        }
+        if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      // Schedule a rich, clear snow-globe music-box note at exact Web Audio time
+      function scheduleMusicBoxTone(freq, startTime, duration) {
+        if (!audioCtx || !masterGain) return;
+        const noteGain = audioCtx.createGain();
+        const overtoneGain = audioCtx.createGain();
+
+        // Warm celesta body + bright music-box tine octave + subtle bell shimmer
+        const oscWarm = audioCtx.createOscillator();
+        const oscTine = audioCtx.createOscillator();
+        const oscBell = audioCtx.createOscillator();
+
+        oscWarm.type = 'triangle';
+        oscWarm.frequency.setValueAtTime(freq, startTime);
+
+        oscTine.type = 'sine';
+        oscTine.frequency.setValueAtTime(freq * 2, startTime);
+
+        oscBell.type = 'sine';
+        oscBell.frequency.setValueAtTime(freq * 3, startTime);
+
+        const release = Math.max(0.55, duration * 1.85);
+        noteGain.gain.setValueAtTime(0.0001, startTime);
+        noteGain.gain.linearRampToValueAtTime(0.32, startTime + 0.01);
+        noteGain.gain.exponentialRampToValueAtTime(0.001, startTime + release);
+
+        overtoneGain.gain.setValueAtTime(0.0001, startTime);
+        overtoneGain.gain.linearRampToValueAtTime(0.09, startTime + 0.005);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.0005, startTime + 0.22);
+
+        oscWarm.connect(noteGain);
+        oscTine.connect(noteGain);
+        oscBell.connect(overtoneGain);
+        overtoneGain.connect(noteGain);
+        noteGain.connect(masterGain);
+
+        oscWarm.start(startTime);
+        oscTine.start(startTime);
+        oscBell.start(startTime);
+
+        const stopTime = startTime + release + 0.05;
+        oscWarm.stop(stopTime);
+        oscTine.stop(stopTime);
+        oscBell.stop(stopTime);
+      }
+
+      function playSparkleChime() {
+        if (!musicPlaying || !audioCtx) return;
+        const t0 = audioCtx.currentTime + 0.02;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          scheduleMusicBoxTone(f, t0 + idx * 0.06, 0.35);
+        });
+      }
+
+      function runAudioScheduler() {
+        if (!musicPlaying || !audioCtx) return;
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const lookAhead = 0.25;
+        while (nextNoteTime < audioCtx.currentTime + lookAhead) {
+          const [freq, dur] = CHRISTMAS_MELODY[noteIndex % CHRISTMAS_MELODY.length];
+          scheduleMusicBoxTone(freq, nextNoteTime, dur);
+          nextNoteTime += dur;
+          noteIndex = (noteIndex + 1) % CHRISTMAS_MELODY.length;
+        }
+      }
+
+      function startChristmasMusic() {
+        if (musicPlaying) return;
+        const ctx = initAndUnlockAudio();
+        if (!ctx) return;
+
+        musicPlaying = true;
+        const startPlayback = () => {
+          if (!musicPlaying) return;
+          if (masterGain) {
+            masterGain.gain.cancelScheduledValues(ctx.currentTime);
+            masterGain.gain.setValueAtTime(0.75, ctx.currentTime);
+          }
+          nextNoteTime = ctx.currentTime + 0.04;
+          runAudioScheduler();
+          if (musicSchedulerId) clearInterval(musicSchedulerId);
+          musicSchedulerId = setInterval(runAudioScheduler, 70);
+        };
+
+        if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+          ctx.resume().then(startPlayback).catch(startPlayback);
+        } else {
+          startPlayback();
+        }
+      }
+
+      function stopChristmasMusic() {
+        musicPlaying = false;
+        if (musicSchedulerId) {
+          clearInterval(musicSchedulerId);
+          musicSchedulerId = null;
+        }
+        if (audioCtx && masterGain) {
+          masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+          masterGain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
+        }
+      }
+
+      function triggerShake(intensity) {
+        const power = Math.min(1.9, Math.max(0.5, intensity || 1.25));
+        shakeEnergy = Math.min(2.4, shakeEnergy + power);
+        stirParticleLayer(snowData, power, 0.045);
+        stirParticleLayer(glitterData, power * 1.15, 0.055);
+        stirParticleLayer(sparkleData, power * 1.05, 0.05);
+        if (power >= 1.0) {
+          playSparkleChime();
+        }
+      }
+
+      // ============================================================
+      // 7. CRYSTAL GLASS SNOW GLOBE DOME
+      // ============================================================
+      const glassGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 64, 48);
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xcfe8ff,
+        transparent: true,
+        opacity: 0.075,
+        roughness: 0.06,
+        metalness: 0.05,
+        reflectivity: 0.9,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        depthWrite: false
+      });
+      const glassDome = new THREE.Mesh(glassGeo, glassMat);
+      glassDome.position.y = 0.12;
+      globeMaster.add(glassDome);
+
+      // Subtle glossy rim halo around glass sphere
+      const glassRimMat = new THREE.MeshBasicMaterial({
+        color: 0xe6f2ff,
+        transparent: true,
+        opacity: 0.08,
+        side: THREE.BackSide,
+        depthWrite: false
+      });
+      const glassRim = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS + 0.04, 48, 36), glassRimMat);
+      glassRim.position.y = 0.12;
+      globeMaster.add(glassRim);
+
+      // ============================================================
+      // 8. SMOOTH ORBIT CAMERA (ZOOM-OUT DEFAULT, FREE ZOOM-IN)
+      // ============================================================
+      const camState = {
+        theta: 0.08,
+        phi: 1.39,
+        radius: 20.4,
+        target: new THREE.Vector3(0, -0.72, 0)
+      };
+      const camGoal = {
+        theta: 0.08,
+        phi: 1.39,
+        radius: 20.4,
+        target: new THREE.Vector3(0, -0.72, 0)
+      };
+
+      // Pointer drag & fast-swipe shake detection
+      let isDragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let lastMoveTime = 0;
+      let swipeAccumulator = 0;
+      let lastSwipeDir = 0;
+      let pinchStartDist = 0;
+      let pinchStartRadius = 0;
+
+      const el = renderer.domElement;
+
+      el.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastMoveTime = performance.now();
+        swipeAccumulator = 0;
+        el.setPointerCapture(e.pointerId);
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const now = performance.now();
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        const dt = Math.max(8, now - lastMoveTime);
+
+        camGoal.theta -= dx * 0.0068;
+        camGoal.phi = Math.max(0.45, Math.min(1.66, camGoal.phi - dy * 0.0055));
+
+        // Fast horizontal side-to-side gesture stirs up gold dust
+        const speed = Math.abs(dx) / dt;
+        const dir = Math.sign(dx);
+        if (speed > 1.05) {
+          swipeAccumulator += Math.abs(dx);
+          if (dir !== 0 && dir !== lastSwipeDir && swipeAccumulator > 65) {
+            triggerShake(Math.min(1.3, speed * 0.55));
+            swipeAccumulator = 0;
+          }
+          lastSwipeDir = dir;
+        }
+
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastMoveTime = now;
+      });
+
+      function endDrag() {
+        isDragging = false;
+      }
+      el.addEventListener('pointerup', endDrag);
+      el.addEventListener('pointercancel', endDrag);
+
+      // Wheel zoom
+      el.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camGoal.radius = Math.max(3.4, Math.min(26.0, camGoal.radius + e.deltaY * 0.008));
+      }, { passive: false });
+
+      // Two-finger touch pinch zoom
+      el.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          isDragging = false;
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartRadius = camGoal.radius;
+        }
+      }, { passive: true });
+
+      el.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const ratio = pinchStartDist / Math.max(10, dist);
+          camGoal.radius = Math.max(3.4, Math.min(26.0, pinchStartRadius * ratio));
+        }
+      }, { passive: true });
+
+      // ============================================================
+      // 9. UI BUTTONS & KEYBOARD SHORTCUTS (ONLY SHAKE & MUSIC)
+      // ============================================================
+      // Mobile physical shake detection (DeviceMotion API for Android & iOS)
+      let motionAttached = false;
+      let lastShakeAt = 0;
+      let prevAccel = { x: 0, y: 0, z: 0, hasPrev: false };
+
+      function handleDeviceMotion(event) {
+        const now = performance.now();
+        if (now - lastShakeAt < 450) return;
+
+        const acc = event.acceleration;
+        let strength = 0;
+        if (acc && (acc.x !== null || acc.y !== null || acc.z !== null)) {
+          strength = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+        } else if (event.accelerationIncludingGravity) {
+          const g = event.accelerationIncludingGravity;
+          const gx = g.x || 0;
+          const gy = g.y || 0;
+          const gz = g.z || 0;
+          if (prevAccel.hasPrev) {
+            strength = Math.hypot(gx - prevAccel.x, gy - prevAccel.y, gz - prevAccel.z);
+          }
+          prevAccel.x = gx;
+          prevAccel.y = gy;
+          prevAccel.z = gz;
+          prevAccel.hasPrev = true;
+        }
+
+        if (strength > 13.5) {
+          lastShakeAt = now;
+          const power = Math.min(1.85, Math.max(0.95, strength / 16));
+          triggerShake(power);
+          if (navigator.vibrate) {
+            try { navigator.vibrate(35); } catch (err) { /* ignore */ }
+          }
+        }
+      }
+
+      function enableMobileShake(fromUserGesture) {
+        if (motionAttached || typeof window.DeviceMotionEvent === 'undefined') return;
+        if (typeof window.DeviceMotionEvent.requestPermission === 'function') {
+          if (!fromUserGesture) return;
+          window.DeviceMotionEvent.requestPermission()
+            .then((state) => {
+              if (state === 'granted' && !motionAttached) {
+                motionAttached = true;
+                window.addEventListener('devicemotion', handleDeviceMotion, { passive: true });
+              }
+            })
+            .catch(() => { /* ignore permission denial */ });
+        } else {
+          motionAttached = true;
+          window.addEventListener('devicemotion', handleDeviceMotion, { passive: true });
+        }
+      }
+
+      // Auto-enable on Android/browsers that don't require an explicit iOS permission prompt
+      enableMobileShake(false);
+
+      document.getElementById('shake-btn').addEventListener('click', () => {
+        enableMobileShake(true);
+        triggerShake(1.45);
+      });
+
+      // Unified snow-globe ON/OFF switch (controls interior lights + snow/glitter air + Christmas music)
+      let isPowerOn = false;
+      let powerBlend = 0.0;
+
+      function toggleGlobePower() {
+        isPowerOn = !isPowerOn;
+        const btn = document.getElementById('power-btn');
+        const label = document.getElementById('power-label');
+        btn.classList.toggle('is-off', !isPowerOn);
+        btn.setAttribute('aria-pressed', isPowerOn ? 'true' : 'false');
+        label.textContent = isPowerOn ? 'إطفاء' : 'تشغيل';
+
+        if (isPowerOn) {
+          startChristmasMusic();
+          triggerShake(1.05);
+        } else {
+          stopChristmasMusic();
+          shakeEnergy = 0;
+        }
+      }
+
+      document.getElementById('power-btn').addEventListener('click', () => {
+        toggleGlobePower();
+      });
+
+      const hudPanel = document.getElementById('hud-panel');
+      const showHudBtn = document.getElementById('show-hud-btn');
+      document.getElementById('hide-hud-btn').addEventListener('click', () => {
+        hudPanel.classList.add('collapsed');
+        showHudBtn.classList.add('visible');
+      });
+      showHudBtn.addEventListener('click', () => {
+        hudPanel.classList.remove('collapsed');
+        showHudBtn.classList.remove('visible');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        if (e.key === 'ArrowLeft') camGoal.theta -= 0.14;
+        else if (e.key === 'ArrowRight') camGoal.theta += 0.14;
+        else if (e.key === 'ArrowUp') camGoal.phi = Math.max(0.45, camGoal.phi - 0.08);
+        else if (e.key === 'ArrowDown') camGoal.phi = Math.min(1.66, camGoal.phi + 0.08);
+        else if (e.key === '+' || e.key === '=') camGoal.radius = Math.max(3.4, camGoal.radius - 1.1);
+        else if (e.key === '-' || e.key === '_') camGoal.radius = Math.min(22.0, camGoal.radius + 1.1);
+        else if (key === 's') triggerShake(1.4);
+        else if (key === 'p' || key === 'm') toggleGlobePower();
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // ============================================================
+      // 10. ANIMATION LOOP
+      // ============================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+        const elapsed = clock.getElapsedTime();
+
+        // Smooth camera damping
+        const lerpRate = 1 - Math.exp(-6.5 * dt);
+        camState.theta += (camGoal.theta - camState.theta) * lerpRate;
+        camState.phi += (camGoal.phi - camState.phi) * lerpRate;
+        camState.radius += (camGoal.radius - camState.radius) * lerpRate;
+        camState.target.lerp(camGoal.target, lerpRate);
+
+        camera.position.set(
+          camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
+          camState.target.y + camState.radius * Math.cos(camState.phi),
+          camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+        );
+        camera.lookAt(camState.target);
+
+        // Smoothly clear glass opacity as user zooms inside the globe to explore details
+        const zoomFactor = Math.max(0, Math.min(1, (camState.radius - 5.2) / 9.0));
+        glassMat.opacity = 0.018 + zoomFactor * 0.062;
+        glassRimMat.opacity = 0.015 + zoomFactor * 0.065;
+
+        // Cute gentle cat tail swish on top of the building
+        catTail.rotation.z = -0.4 + Math.sin(elapsed * 2.2) * 0.18;
+
+        // Globe physical spring shake
+        if (shakeEnergy > 0.005) {
+          shakeTime += dt * 26;
+          globeMaster.rotation.z = Math.sin(shakeTime) * 0.065 * Math.min(1.2, shakeEnergy);
+          globeMaster.position.x = Math.sin(shakeTime * 1.15) * 0.14 * Math.min(1.2, shakeEnergy);
+          shakeEnergy *= Math.exp(-2.1 * dt);
+        } else {
+          globeMaster.rotation.z *= 0.85;
+          globeMaster.position.x *= 0.85;
+        }
+
+        // Subtle lifelike breathing motion for the 22 staff figures
+        for (let i = 0; i < animatedPeople.length; i++) {
+          const item = animatedPeople[i];
+          item.mesh.position.y = item.baseY + Math.sin(elapsed * 1.65 + item.phase) * 0.004;
+        }
+
+        // Update falling snow & swirling gold glitter layers
+        const maxR = GLOBE_RADIUS - 0.22;
+
+        function stepLayer(layer, geo, gravity, swirlBase, continuousRespawn) {
+          const posAttr = geo.attributes.position;
+          const arr = posAttr.array;
+          for (let i = 0; i < layer.count; i++) {
+            const ix = i * 3;
+            let px = arr[ix];
+            let py = arr[ix + 1];
+            let pz = arr[ix + 2];
+
+            if (isPowerOn) {
+              const swirlFactor = swirlBase + shakeEnergy * 0.022;
+              const driftX = Math.sin(elapsed * 1.45 + layer.phase[i]) * 0.0016;
+              const driftZ = Math.cos(elapsed * 1.25 + layer.phase[i]) * 0.0016;
+
+              layer.vel[ix] += (-pz * swirlFactor + driftX) * dt * 16;
+              layer.vel[ix + 2] += (px * swirlFactor + driftZ) * dt * 16;
+              layer.vel[ix + 1] -= gravity * dt * 16;
+
+              layer.vel[ix] *= 0.972;
+              layer.vel[ix + 1] *= 0.982;
+              layer.vel[ix + 2] *= 0.972;
+            } else {
+              // Power OFF: no air circulation — particles gently sink & rest on the floor
+              layer.vel[ix] *= 0.88;
+              layer.vel[ix + 2] *= 0.88;
+              layer.vel[ix + 1] -= gravity * 2.4 * dt * 16;
+              layer.vel[ix + 1] *= 0.96;
+            }
+
+            px += layer.vel[ix];
+            py += layer.vel[ix + 1];
+            pz += layer.vel[ix + 2];
+
+            if (py < GROUND_Y + 0.05) {
+              if (isPowerOn && (continuousRespawn || shakeEnergy > 0.14)) {
+                const rr = Math.sqrt(Math.random()) * (GLOBE_RADIUS - 0.9);
+                const ang = Math.random() * Math.PI * 2;
+                px = Math.cos(ang) * rr;
+                pz = Math.sin(ang) * rr;
+                py = 0.12 + Math.sqrt(Math.max(0.2, (GLOBE_RADIUS - 0.35) ** 2 - rr * rr)) * (0.65 + Math.random() * 0.3);
+                layer.vel[ix] = (Math.random() - 0.5) * 0.01;
+                layer.vel[ix + 1] = -gravity * (1.2 + Math.random() * 1.6);
+                layer.vel[ix + 2] = (Math.random() - 0.5) * 0.01;
+              } else {
+                py = GROUND_Y + 0.05;
+                layer.vel[ix] = 0;
+                layer.vel[ix + 1] = 0;
+                layer.vel[ix + 2] = 0;
+              }
+            }
+
+            // Constrain inside crystal glass sphere
+            const dy = py - 0.12;
+            const dist = Math.hypot(px, dy, pz);
+            if (dist > maxR) {
+              const sc = maxR / dist;
+              px *= sc;
+              py = dy * sc + 0.12;
+              pz *= sc;
+              layer.vel[ix] *= -0.45;
+              layer.vel[ix + 1] *= -0.45;
+              layer.vel[ix + 2] *= -0.45;
+            }
+
+            arr[ix] = px;
+            arr[ix + 1] = py;
+            arr[ix + 2] = pz;
+          }
+          posAttr.needsUpdate = true;
+        }
+
+        stepLayer(snowData, snowGeo, 0.0018, 0.0035, true);
+        stepLayer(glitterData, glitterGeo, 0.0012, 0.0055, true);
+        stepLayer(sparkleData, sparkleGeo, 0.0009, 0.0068, true);
+
+        // Twinkle the gold glitter & hero star sparkles so they visibly shimmer like real foil flakes
+        glitterMat.size = 0.17 + Math.sin(elapsed * 4.5) * 0.018 + Math.min(0.04, shakeEnergy * 0.02);
+        sparkleMat.opacity = 0.62 + Math.sin(elapsed * 6.2) * 0.22;
+        sparkleMat.size = 0.22 + Math.cos(elapsed * 5.1) * 0.035;
+
+        // Gentle celebratory turntable sway when Christmas music box is playing!
+        if (musicPlaying && !isDragging) {
+          camGoal.theta += dt * 0.18;
+        }
+
+        // Smoothly transition all interior globe lights with the power switch
+        const targetPower = isPowerOn ? 1.0 : 0.0;
+        powerBlend += (targetPower - powerBlend) * Math.min(1, dt * 4.5);
+
+        ambientLight.intensity = 0.24 + 0.14 * powerBlend;
+        hemiLight.intensity = 0.18 + 0.16 * powerBlend;
+        sunLight.intensity = 0.48 + 0.72 * powerBlend;
+        signLight.intensity = 0.45 * powerBlend;
+        brassLight.intensity = 0.25 + 0.60 * powerBlend;
+        baseGlow.material.opacity = 0.15 + 0.85 * powerBlend;
+
+        for (let l = 0; l < streetLampMaterials.length; l++) {
+          streetLampMaterials[l].emissiveIntensity = 1.15 * powerBlend;
+          streetLampMaterials[l].color.setRGB(
+            0.35 + 0.65 * powerBlend,
+            0.36 + 0.60 * powerBlend,
+            0.38 + 0.46 * powerBlend
+          );
+          streetLampLights[l].intensity = 0.55 * powerBlend;
+        }
+        if (jetourCar.userData.ledWhiteMat) {
+          jetourCar.userData.ledWhiteMat.emissiveIntensity = 1.35 * powerBlend;
+          jetourCar.userData.ledWhiteMat.color.setRGB(
+            0.25 + 0.71 * powerBlend,
+            0.27 + 0.71 * powerBlend,
+            0.30 + 0.70 * powerBlend
+          );
+        }
+        if (jetourCar.userData.ledRedMat) {
+          jetourCar.userData.ledRedMat.emissiveIntensity = 1.25 * powerBlend;
+          jetourCar.userData.ledRedMat.color.setRGB(
+            0.28 + 0.72 * powerBlend,
+            0.08 + 0.15 * powerBlend,
+            0.10 + 0.19 * powerBlend
+          );
+        }
+        carHeadlightGlow.intensity = 0.32 * powerBlend;
+
+        // Subtle star rotation
+        stars.rotation.y = elapsed * 0.008;
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
